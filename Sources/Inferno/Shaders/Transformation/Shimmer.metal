@@ -28,6 +28,11 @@ half3 rgbToHSL(half3 rgb) {
             hsl[0] = (rgb.r - rgb.g) / delta + 4.0h;
         }
         hsl[0] /= 6.0h;
+        // Reds with green below blue give a negative hue, so wrap it back into 0...1
+        // to make sure hslToRGB picks the right sector of the color wheel.
+        if (hsl[0] < 0.0h) {
+            hsl[0] += 1.0h;
+        }
         if (hsl[2] > 0.0h && hsl[2] < 1.0h) {
             hsl[1] = delta / (1.0h - abs(2.0h * hsl[2] - 1.0h));
         } else {
