@@ -67,7 +67,7 @@ half3 hslToRGB(half3 hsl) {
     return rgb + m;
 }
 
-/// A shader that generates a shimmering effect.
+/// The shimmer effect shared by `shimmer()` and `shimmerWithDelay()`.
 ///
 /// This works by creating a gradient that moves horizontally across the view,
 /// and then uses that gradient to modulate the lightness of the pixel.
@@ -79,14 +79,21 @@ half3 hslToRGB(half3 hsl) {
 /// - Parameter animationDuration: The duration of a single loop of the shimmer animation, in seconds.
 /// - Parameter gradientWidth: The width of the shimmer gradient in UV space.
 /// - Parameter maxLightness: The maximum lightness at the peak of the gradient.
+/// - Parameter delay: The pause between shimmers, in seconds. Use 0 for a continuous shimmer.
 /// - Returns: The new pixel color.
-[[ stitchable ]] half4 shimmer(float2 position, half4 color, float2 size, float time, float animationDuration, float gradientWidth, float maxLightness) {
+half4 applyShimmer(float2 position, half4 color, float2 size, float time, float animationDuration, float gradientWidth, float maxLightness, float delay) {
     if (color.a == 0.0h) {
         return color;
     }
     
-    // Calculate the current progress of the shimmer animation loop, from 0 to 1
-    float loopedProgress = fmod(time, float(animationDuration));
+    // One full loop is the shimmer itself followed by the delay, so find how far
+    // through that whole loop we are, in seconds. With a delay of 0 this is just the
+    // length of the shimmer.
+    float loopedProgress = fmod(time, animationDuration + delay);
+
+    // Convert that to progress through the shimmer, from 0 to 1. During the delay this
+    // goes past 1, which puts the gradient beyond the right edge of the view, so nothing
+    // is lightened until the loop starts again.
     half progress = loopedProgress / animationDuration;
     
     // Convert coordinate to UV space, 0 to 1.
@@ -115,5 +122,41 @@ half3 hslToRGB(half3 hsl) {
     }
     
     return color;
+}
+
+/// A shader that generates a shimmering effect.
+///
+/// The gradient sweeps across the view and then immediately starts again.
+/// Use `shimmerWithDelay()` if you want a pause between sweeps.
+///
+/// - Parameter position: The user-space coordinate of the current pixel.
+/// - Parameter color: The current color of the pixel.
+/// - Parameter size: The size of the entire view, in user-space.
+/// - Parameter time: The number of elapsed seconds since the shader was created.
+/// - Parameter animationDuration: The duration of a single loop of the shimmer animation, in seconds.
+/// - Parameter gradientWidth: The width of the shimmer gradient in UV space.
+/// - Parameter maxLightness: The maximum lightness at the peak of the gradient.
+/// - Returns: The new pixel color.
+[[ stitchable ]] half4 shimmer(float2 position, half4 color, float2 size, float time, float animationDuration, float gradientWidth, float maxLightness) {
+    // A delay of 0 means the next sweep starts as soon as the last one ends.
+    return applyShimmer(position, color, size, time, animationDuration, gradientWidth, maxLightness, 0.0);
+}
+
+/// A shader that generates a shimmering effect with a pause between sweeps.
+///
+/// This is the same effect as `shimmer()`, but each sweep of the gradient is followed by
+/// a delay, so the shimmer plays, rests for a moment, then plays again.
+///
+/// - Parameter position: The user-space coordinate of the current pixel.
+/// - Parameter color: The current color of the pixel.
+/// - Parameter size: The size of the entire view, in user-space.
+/// - Parameter time: The number of elapsed seconds since the shader was created.
+/// - Parameter animationDuration: The duration of a single sweep of the shimmer animation, in seconds.
+/// - Parameter gradientWidth: The width of the shimmer gradient in UV space.
+/// - Parameter maxLightness: The maximum lightness at the peak of the gradient.
+/// - Parameter delay: The pause between shimmers, in seconds.
+/// - Returns: The new pixel color.
+[[ stitchable ]] half4 shimmerWithDelay(float2 position, half4 color, float2 size, float time, float animationDuration, float gradientWidth, float maxLightness, float delay) {
+    return applyShimmer(position, color, size, time, animationDuration, gradientWidth, maxLightness, delay);
 }
 

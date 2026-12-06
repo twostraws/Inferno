@@ -118,6 +118,18 @@ struct TimeTransformationShader: Hashable, Identifiable {
                 .float(0.9)
            )
         },
+        TimeTransformationShader(name: "Shimmer With Delay", type: .visualEffectColor) { time, size in
+            let shader = InfernoShaderLibrary[dynamicMember: "shimmerWithDelay"]
+            
+            return shader(
+                .float2(size),
+                .float(time),
+                .float(3.0),
+                .float(0.3),
+                .float(0.9),
+                .float(1.0)
+           )
+        },
         TimeTransformationShader(name: "Water", type: .visualEffectDistortion) { time, size in
             let shader = InfernoShaderLibrary[dynamicMember: "water"]
 
