@@ -740,6 +740,64 @@ struct ContentView: View {
 
 </details>
 
+### Shimmer With Delay
+
+<details>
+<summary> Details (Click to expand) </summary>
+
+A `visualEffect()` and `colorEffect()` shader that works like Shimmer, but pauses between sweeps: the shimmer plays, rests for a moment, then plays again. Use Shimmer if you want it to loop continuously.
+
+**Parameters:**
+
+- `position`: The user-space coordinate of the current pixel.
+- `color`: The current color of the pixel.
+- `size`: The size of the entire view, in user-space.
+- `time`: The number of elapsed seconds since the shader was created.
+- `animationDuration`: The duration of a single sweep of the shimmer animation, in seconds.
+- `gradientWidth`: The width of the shimmer gradient in UV space.
+- `maxLightness`: The maximum lightness at the peak of the gradient.
+- `delay`: The pause between shimmers, in seconds. Try 1 to 3.
+
+Example code:
+
+```swift
+struct ContentView: View {
+    @State private var startTime = Date.now
+    @State private var delay = 1.0
+
+    var body: some View {
+        VStack {
+            TimelineView(.animation) { timeline in
+                let elapsedTime = startTime.distance(to: timeline.date)
+                let currentDelay = delay
+
+                Image(systemName: "figure.walk.circle")
+                    .font(.system(size: 300))
+                    .padding()
+                    .visualEffect { content, proxy in
+                        content
+                            .colorEffect(
+                                InfernoShaderLibrary[dynamicMember: "shimmerWithDelay"](
+                                    .float2(proxy.size),
+                                    .float(elapsedTime),
+                                    .float(3.0),
+                                    .float(0.3),
+                                    .float(0.9),
+                                    .float(currentDelay)
+                                )
+                            )
+                    }
+            }
+
+            Slider(value: $delay, in: 1...3)
+                .padding()
+        }
+    }
+}
+```
+
+</details>
+
 ### Simple Loupe
 
 <details>
